@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Vape Tracker">
+<meta name="theme-color" content="#0a0a0f">
+<title>Vape Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  :root{
+    --bg:#0a0a0f;
+    --surface:#13131a;
+    --surface2:#1c1c26;
+    --surface3:#252535;
+    --accent:#c8ff6e;
+    --accent2:#6eb5ff;
+    --accent3:#ff6eb5;
+    --text:#f0f0f8;
+    --muted:#6b6b88;
+    --border:rgba(255,255,255,0.07);
+    --warn:#ffb347;
+    --danger:#ff6b6b;
+    --radius:20px;
+    --safe-top:env(safe-area-inset-top, 0px);
+    --safe-bot:env(safe-area-inset-bottom, 0px);
+  }
+  html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;overflow:hidden;}
+  .app{display:flex;flex-direction:column;height:100%;max-width:430px;margin:0 auto;position:relative;}
+
+  /* NAV */
+  .nav{display:flex;justify-content:space-around;align-items:center;padding:12px 16px calc(12px + var(--safe-bot));background:rgba(13,13,18,0.95);backdrop-filter:blur(20px);border-top:0.5px solid var(--border);position:relative;z-index:10;}
+  .nav-btn{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 16px;border-radius:12px;border:none;background:transparent;color:var(--muted);font-family:'Syne',sans-serif;font-size:11px;font-weight:500;cursor:pointer;transition:all 0.2s;letter-spacing:0.05em;}
+  .nav-btn svg{width:22px;height:22px;stroke-width:1.8;}
+  .nav-btn.active{color:var(--accent);}
+  .nav-btn.active svg{filter:drop-shadow(0 0 6px rgba(200,255,110,0.5));}
+
+  /* SCREENS */
+  .screen{display:none;flex-direction:column;flex:1;overflow-y:auto;overflow-x:hidden;padding:0;scroll-behavior:smooth;}
+  .screen.active{display:flex;}
+  .screen::-webkit-scrollbar{display:none;}
+
+  /* HEADER */
+  .header{padding:calc(var(--safe-top) + 20px) 24px 16px;display:flex;justify-content:space-between;align-items:flex-start;}
+  .header-title{font-size:28px;font-weight:700;letter-spacing:-0.5px;}
+  .header-sub{font-size:13px;color:var(--muted);margin-top:2px;font-family:'DM Mono',monospace;}
+  .time-badge{background:var(--surface2);border:0.5px solid var(--border);border-radius:20px;padding:6px 12px;font-family:'DM Mono',monospace;font-size:12px;color:var(--muted);}
+
+  /* HOME SCREEN */
+  .home-pad{padding:0 20px;}
+
+  /* BIG BUTTON */
+  .big-btn-wrap{display:flex;flex-direction:column;align-items:center;padding:24px 20px 20px;gap:16px;}
+  .big-btn{width:200px;height:200px;border-radius:50%;border:none;background:transparent;cursor:pointer;position:relative;display:flex;align-items:center;justify-content:center;transition:transform 0.1s;}
+  .big-btn:active{transform:scale(0.93);}
+  .big-btn-ring{position:absolute;inset:-6px;border-radius:50%;border:2px solid rgba(200,255,110,0.2);animation:pulse 3s ease-in-out infinite;}
+  .big-btn-ring2{position:absolute;inset:-16px;border-radius:50%;border:1px solid rgba(200,255,110,0.08);animation:pulse 3s ease-in-out infinite 0.5s;}
+  .big-btn-inner{width:170px;height:170px;border-radius:50%;background:radial-gradient(circle at 35% 35%, #1e2e14, #0f1a08);border:2px solid rgba(200,255,110,0.35);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;box-shadow:0 0 40px rgba(200,255,110,0.1), inset 0 1px 0 rgba(255,255,255,0.1);}
+  .big-btn-icon{width:48px;height:48px;color:var(--accent);}
+  .big-btn-label{font-size:13px;font-weight:600;color:var(--accent);letter-spacing:0.1em;text-transform:uppercase;}
+  @keyframes pulse{0%,100%{opacity:0.6;transform:scale(1);}50%{opacity:1;transform:scale(1.03);}}
+
+  /* COUNTER ROW */
+  .counter-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px;}
+  .counter-card{background:var(--surface);border:0.5px solid var(--border);border-radius:16px;padding:14px 12px;text-align:center;}
+  .counter-val{font-size:28px;font-weight:700;font-family:'DM Mono',monospace;color:var(--text);}
+  .counter-lbl{font-size:11px;color:var(--muted);margin-top:2px;text-transform:uppercase;letter-spacing:0.08em;}
+
+  /* LIMIT BAR */
+  .limit-card{background:var(--surface);border:0.5px solid var(--border);border-radius:16px;padding:16px 18px;margin-bottom:16px;}
+  .limit-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;}
+  .limit-title{font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;}
+  .limit-vals{font-family:'DM Mono',monospace;font-size:13px;color:var(--text);}
+  .progress-track{height:6px;background:var(--surface3);border-radius:3px;overflow:hidden;}
+  .progress-fill{height:100%;border-radius:3px;background:var(--accent);transition:width 0.4s ease,background 0.4s ease;}
+  .progress-fill.warn{background:var(--warn);}
+  .progress-fill.danger{background:var(--danger);}
+  .limit-msg{font-size:12px;margin-top:8px;color:var(--muted);}
+  .limit-msg.warn{color:var(--warn);}
+  .limit-msg.danger{color:var(--danger);}
+
+  /* LAST PUFF */
+  .last-puff{background:var(--surface);border:0.5px solid var(--border);border-radius:16px;padding:16px 18px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;}
+  .last-puff-label{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;}
+  .last-puff-val{font-size:15px;font-weight:600;font-family:'DM Mono',monospace;margin-top:4px;}
+
+  /* RECENT LOG */
+  .section-title{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:10px;padding:0 2px;}
+  .log-list{display:flex;flex-direction:column;gap:8px;margin-bottom:20px;}
+  .log-item{background:var(--surface);border:0.5px solid var(--border);border-radius:12px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;}
+  .log-time{font-family:'DM Mono',monospace;font-size:13px;color:var(--text);}
+  .log-ago{font-size:12px;color:var(--muted);}
+
+  /* STATS SCREEN */
+  .stats-pad{padding:0 20px 20px;}
+  .period-row{display:flex;gap:8px;margin-bottom:20px;overflow-x:auto;padding-bottom:4px;}
+  .period-row::-webkit-scrollbar{display:none;}
+  .period-btn{flex-shrink:0;padding:8px 18px;border-radius:20px;border:0.5px solid var(--border);background:transparent;color:var(--muted);font-family:'Syne',sans-serif;font-size:13px;font-weight:500;cursor:pointer;transition:all 0.2s;}
+  .period-btn.active{background:var(--accent);color:#0a0a0f;border-color:var(--accent);}
+
+  /* TREND CARD */
+  .trend-card{background:var(--surface);border:0.5px solid var(--border);border-radius:16px;padding:18px;margin-bottom:14px;}
+  .trend-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px;}
+  .trend-val{font-size:40px;font-weight:700;font-family:'DM Mono',monospace;line-height:1;}
+  .trend-unit{font-size:14px;color:var(--muted);margin-top:4px;}
+  .trend-badge{display:flex;align-items:center;gap:4px;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:600;font-family:'DM Mono',monospace;}
+  .trend-badge.up{background:rgba(255,107,107,0.15);color:var(--danger);}
+  .trend-badge.down{background:rgba(200,255,110,0.15);color:var(--accent);}
+  .trend-badge.same{background:var(--surface2);color:var(--muted);}
+  .chart-wrap{position:relative;height:160px;width:100%;}
+
+  /* HOUR CHART */
+  .hour-card{background:var(--surface);border:0.5px solid var(--border);border-radius:16px;padding:18px;margin-bottom:14px;}
+  .hour-chart-wrap{position:relative;height:140px;width:100%;}
+
+  /* GRID STATS */
+  .stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;}
+  .stat-tile{background:var(--surface);border:0.5px solid var(--border);border-radius:16px;padding:16px;}
+  .stat-tile-val{font-size:26px;font-weight:700;font-family:'DM Mono',monospace;}
+  .stat-tile-lbl{font-size:11px;color:var(--muted);margin-top:4px;text-transform:uppercase;letter-spacing:0.07em;}
+
+  /* SETTINGS SCREEN */
+  .settings-pad{padding:0 20px 40px;}
+  .settings-section{margin-bottom:24px;}
+  .settings-section-title{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:10px;padding:0 2px;}
+  .settings-card{background:var(--surface);border:0.5px solid var(--border);border-radius:16px;overflow:hidden;}
+  .settings-row{padding:16px 18px;border-bottom:0.5px solid var(--border);display:flex;justify-content:space-between;align-items:center;}
+  .settings-row:last-child{border-bottom:none;}
+  .settings-label{font-size:15px;font-weight:500;}
+  .settings-sub{font-size:12px;color:var(--muted);margin-top:2px;}
+  .settings-input{background:var(--surface2);border:0.5px solid var(--border);border-radius:8px;padding:8px 12px;color:var(--text);font-family:'DM Mono',monospace;font-size:15px;width:80px;text-align:center;outline:none;}
+  .settings-input:focus{border-color:rgba(200,255,110,0.4);}
+  .toggle-wrap{position:relative;width:48px;height:28px;}
+  .toggle-input{opacity:0;width:0;height:0;position:absolute;}
+  .toggle-slider{position:absolute;inset:0;background:var(--surface3);border-radius:14px;cursor:pointer;transition:0.3s;}
+  .toggle-slider:before{content:'';position:absolute;width:22px;height:22px;left:3px;top:3px;background:var(--muted);border-radius:50%;transition:0.3s;}
+  .toggle-input:checked + .toggle-slider{background:rgba(200,255,110,0.2);}
+  .toggle-input:checked + .toggle-slider:before{background:var(--accent);transform:translateX(20px);}
+  .reset-btn{width:100%;padding:16px;background:rgba(255,107,107,0.08);border:0.5px solid rgba(255,107,107,0.2);border-radius:12px;color:var(--danger);font-family:'Syne',sans-serif;font-size:15px;font-weight:600;cursor:pointer;transition:all 0.2s;}
+  .reset-btn:active{background:rgba(255,107,107,0.15);}
+
+  /* TOAST */
+  .toast{position:fixed;bottom:calc(80px + var(--safe-bot) + 10px);left:50%;transform:translateX(-50%) translateY(20px);background:var(--surface2);border:0.5px solid var(--border);border-radius:12px;padding:12px 20px;font-size:14px;font-weight:500;opacity:0;pointer-events:none;transition:all 0.3s;z-index:100;white-space:nowrap;}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+  .toast.warn{border-color:rgba(255,179,71,0.4);color:var(--warn);}
+  .toast.danger{border-color:rgba(255,107,107,0.4);color:var(--danger);}
+
+  /* RIPPLE */
+  @keyframes ripple{0%{transform:scale(0.8);opacity:0.8;}100%{transform:scale(1.4);opacity:0;}}
+  .ripple-ring{position:absolute;inset:-6px;border-radius:50%;border:2px solid var(--accent);opacity:0;pointer-events:none;}
+  .ripple-ring.go{animation:ripple 0.6s ease-out forwards;}
+
+  /* SCROLLABLE CONTENT PADDING */
+  .screen-content{flex:1;overflow-y:auto;overflow-x:hidden;}
+  .screen-content::-webkit-scrollbar{display:none;}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="screen active" id="screen-home">
+    <div class="screen-content">
+      <div class="header">
+        <div>
+          <div class="header-title">Vape Tracker</div>
+          <div class="header-sub" id="today-date">—</div>
+        </div>
+        <div class="time-badge" id="live-time">00:00</div>
+      </div>
+      <div class="big-btn-wrap">
+        <button class="big-btn" id="puff-btn" onclick="logPuff()">
+          <div class="big-btn-ring"></div>
+          <div class="big-btn-ring2"></div>
+          <div class="ripple-ring" id="ripple-ring"></div>
+          <div class="big-btn-inner">
+            <svg class="big-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 12h14a5 5 0 0 1 0 10H3"/>
+              <path d="M21 3a2 2 0 0 1 0 4"/>
+              <path d="M17 7h1a5 5 0 0 1 5 5v0"/>
+              <line x1="3" y1="6" x2="8" y2="6"/>
+              <line x1="3" y1="18" x2="3" y2="18" stroke-width="3" stroke-linecap="round"/>
+            </svg>
+            <div class="big-btn-label">Puff</div>
+          </div>
+        </button>
+      </div>
+      <div class="home-pad">
+        <div class="counter-row">
+          <div class="counter-card">
+            <div class="counter-val" id="cnt-today">0</div>
+            <div class="counter-lbl">Danas</div>
+          </div>
+          <div class="counter-card">
+            <div class="counter-val" id="cnt-week">0</div>
+            <div class="counter-lbl">Tjedan</div>
+          </div>
+          <div class="counter-card">
+            <div class="counter-val" id="cnt-month">0</div>
+            <div class="counter-lbl">Mjesec</div>
+          </div>
+        </div>
+        <div class="limit-card" id="limit-card">
+          <div class="limit-header">
+            <div class="limit-title">Dnevni limit</div>
+            <div class="limit-vals"><span id="limit-used">0</span> / <span id="limit-max">—</span></div>
+          </div>
+          <div class="progress-track"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+          <div class="limit-msg" id="limit-msg"></div>
+        </div>
+        <div class="last-puff" id="last-puff-card">
+          <div>
+            <div class="last-puff-label">Zadnji puff</div>
+            <div class="last-puff-val" id="last-puff-time">—</div>
+          </div>
+          <div>
+            <div class="last-puff-label" style="text-align:right;">Proteklo</div>
+            <div class="last-puff-val" id="last-puff-ago">—</div>
+          </div>
+        </div>
+        <div class="section-title">Zadnji puffovi</div>
+        <div class="log-list" id="log-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="screen" id="screen-stats">
+    <div class="screen-content">
+      <div class="header">
+        <div>
+          <div class="header-title">Statistike</div>
+          <div class="header-sub" id="stats-period-label">Dnevni pregled</div>
+        </div>
+      </div>
+      <div class="stats-pad">
+        <div class="period-row">
+          <button class="period-btn active" data-period="day" onclick="setPeriod('day',this)">Danas</button>
+          <button class="period-btn" data-period="week" onclick="setPeriod('week',this)">Tjedan</button>
+          <button class="period-btn" data-period="month" onclick="setPeriod('month',this)">Mjesec</button>
+        </div>
+        <div class="trend-card">
+          <div class="trend-header">
+            <div>
+              <div class="trend-val" id="trend-val">0</div>
+              <div class="trend-unit" id="trend-unit">puffova danas</div>
+            </div>
+            <div class="trend-badge same" id="trend-badge">— 0%</div>
+          </div>
+          <div class="chart-wrap"><canvas id="main-chart"></canvas></div>
+        </div>
+        <div class="hour-card">
+          <div class="section-title">Korištenje po satima</div>
+          <div class="hour-chart-wrap"><canvas id="hour-chart"></canvas></div>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-tile"><div class="stat-tile-val" id="stat-avg">0</div><div class="stat-tile-lbl">Prosjek / dan</div></div>
+          <div class="stat-tile"><div class="stat-tile-val" id="stat-peak">0</div><div class="stat-tile-lbl">Najviše / dan</div></div>
+          <div class="stat-tile"><div class="stat-tile-val" id="stat-total">0</div><div class="stat-tile-lbl">Ukupno</div></div>
+          <div class="stat-tile"><div class="stat-tile-val" id="stat-streak">0</div><div class="stat-tile-lbl">Dana praćenja</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="screen" id="screen-settings">
+    <div class="screen-content">
+      <div class="header">
+        <div>
+          <div class="header-title">Postavke</div>
+          <div class="header-sub">Personalizacija</div>
+        </div>
+      </div>
+      <div class="settings-pad">
+        <div class="settings-section">
+          <div class="settings-section-title">Dnevni limit</div>
+          <div class="settings-card">
+            <div class="settings-row">
+              <div>
+                <div class="settings-label">Maks. puffova / dan</div>
+                <div class="settings-sub">0 = limit isključen</div>
+              </div>
+              <input class="settings-input" type="number" id="limit-input" value="0" min="0" max="999" onchange="saveLimit()">
+            </div>
+            <div class="settings-row">
+              <div>
+                <div class="settings-label">Upozorenje pri</div>
+                <div class="settings-sub">Posto dostignuća limita</div>
+              </div>
+              <input class="settings-input" type="number" id="warn-input" value="80" min="10" max="99" onchange="saveLimit()">
+            </div>
+          </div>
+        </div>
+        <div class="settings-section">
+          <div class="settings-section-title">Notifikacije</div>
+          <div class="settings-card">
+            <div class="settings-row">
+              <div>
+                <div class="settings-label">Vibracija na puff</div>
+              </div>
+              <label class="toggle-wrap"><input type="checkbox" class="toggle-input" id="vibrate-toggle" checked onchange="saveSettings()"><span class="toggle-slider"></span></label>
+            </div>
+            <div class="settings-row">
+              <div>
+                <div class="settings-label">Zvuk na puff</div>
+              </div>
+              <label class="toggle-wrap"><input type="checkbox" class="toggle-input" id="sound-toggle" onchange="saveSettings()"><span class="toggle-slider"></span></label>
+            </div>
+          </div>
+        </div>
+        <div class="settings-section">
+          <div class="settings-section-title">Podaci</div>
+          <div class="settings-card">
+            <div class="settings-row">
+              <div>
+                <div class="settings-label">Ukupno puffova</div>
+              </div>
+              <div class="settings-sub" id="total-count-display" style="font-family:'DM Mono',monospace;font-size:18px;color:var(--text);">0</div>
+            </div>
+            <div class="settings-row">
+              <div>
+                <div class="settings-label">Unosi u bazi</div>
+              </div>
+              <div class="settings-sub" id="entries-count-display" style="font-family:'DM Mono',monospace;font-size:18px;color:var(--text);">0</div>
+            </div>
+          </div>
+        </div>
+        <button class="reset-btn" onclick="confirmReset()">Obriši sve podatke</button>
+      </div>
+    </div>
+  </div>
+
+  <nav class="nav">
+    <button class="nav-btn active" onclick="showScreen('home',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+      Prati
+    </button>
+    <button class="nav-btn" onclick="showScreen('stats',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      Stats
+    </button>
+    <button class="nav-btn" onclick="showScreen('settings',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      Postavke
+    </button>
+  </nav>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+let puffs = JSON.parse(localStorage.getItem('vape_puffs') || '[]');
+let settings = JSON.parse(localStorage.getItem('vape_settings') || '{"limit":0,"warn":80,"vibrate":true,"sound":false}');
+let mainChart = null, hourChart = null;
+let currentPeriod = 'day';
+
+function save() {
+  localStorage.setItem('vape_puffs', JSON.stringify(puffs));
+}
+function saveSettings() {
+  settings.vibrate = document.getElementById('vibrate-toggle').checked;
+  settings.sound = document.getElementById('sound-toggle').checked;
+  localStorage.setItem('vape_settings', JSON.stringify(settings));
+}
+function saveLimit() {
+  settings.limit = parseInt(document.getElementById('limit-input').value) || 0;
+  settings.warn = parseInt(document.getElementById('warn-input').value) || 80;
+  localStorage.setItem('vape_settings', JSON.stringify(settings));
+  updateHome();
+}
+
+function todayStr() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function getPuffsFor(dateStr) {
+  return puffs.filter(p => p.ts.startsWith(dateStr));
+}
+
+function getPuffsSince(ms) {
+  const cutoff = Date.now() - ms;
+  return puffs.filter(p => new Date(p.ts).getTime() > cutoff);
+}
+
+function logPuff() {
+  const now = new Date().toISOString();
+  puffs.push({ ts: now });
+  save();
+
+  const ring = document.getElementById('ripple-ring');
+  ring.classList.remove('go');
+  void ring.offsetWidth;
+  ring.classList.add('go');
+
+  if (settings.vibrate && navigator.vibrate) navigator.vibrate(30);
+  if (settings.sound) {
+    try {
+      const ctx = new AudioContext();
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.connect(g); g.connect(ctx.destination);
+      o.frequency.setValueAtTime(520, ctx.currentTime);
+      o.frequency.exponentialRampToValueAtTime(320, ctx.currentTime + 0.15);
+      g.gain.setValueAtTime(0.3, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.2);
+      o.start(); o.stop(ctx.currentTime + 0.2);
+    } catch(e){}
+  }
+
+  updateHome();
+  checkLimit();
+  if (document.getElementById('screen-stats').classList.contains('active')) updateStats();
+}
+
+function checkLimit() {
+  if (!settings.limit) return;
+  const todayCount = getPuffsFor(todayStr()).length;
+  const pct = todayCount / settings.limit * 100;
+  if (todayCount >= settings.limit) {
+    showToast('Dostigao si dnevni limit! (' + todayCount + '/' + settings.limit + ')', 'danger');
+  } else if (pct >= settings.warn) {
+    showToast('Blizu limita: ' + todayCount + '/' + settings.limit + ' puffova', 'warn');
+  }
+}
+
+function updateHome() {
+  const today = todayStr();
+  const todayPuffs = getPuffsFor(today);
+  const weekPuffs = getPuffsSince(7 * 86400000);
+  const monthPuffs = getPuffsSince(30 * 86400000);
+
+  document.getElementById('cnt-today').textContent = todayPuffs.length;
+  document.getElementById('cnt-week').textContent = weekPuffs.length;
+  document.getElementById('cnt-month').textContent = monthPuffs.length;
+
+  const lim = settings.limit;
+  const used = todayPuffs.length;
+  document.getElementById('limit-used').textContent = used;
+  document.getElementById('limit-max').textContent = lim || '∞';
+  const fill = document.getElementById('progress-fill');
+  const msg = document.getElementById('limit-msg');
+  if (lim) {
+    const pct = Math.min(100, used / lim * 100);
+    fill.style.width = pct + '%';
+    fill.className = 'progress-fill' + (pct >= 100 ? ' danger' : pct >= settings.warn ? ' warn' : '');
+    msg.className = 'limit-msg' + (pct >= 100 ? ' danger' : pct >= settings.warn ? ' warn' : '');
+    msg.textContent = pct >= 100 ? 'Limit dostignut!' : pct >= settings.warn ? 'Blizu limita (' + Math.round(pct) + '%)' : Math.round(pct) + '% dnevnog limita';
+  } else {
+    fill.style.width = '0%';
+    fill.className = 'progress-fill';
+    msg.textContent = 'Limit nije postavljen';
+    msg.className = 'limit-msg';
+  }
+
+  if (puffs.length) {
+    const last = new Date(puffs[puffs.length - 1].ts);
+    const now = new Date();
+    const diffMs = now - last;
+    const diffMin = Math.floor(diffMs / 60000);
+    const diffH = Math.floor(diffMin / 60);
+    const diffD = Math.floor(diffH / 24);
+    document.getElementById('last-puff-time').textContent = last.toLocaleTimeString('hr-HR', {hour:'2-digit',minute:'2-digit'});
+    document.getElementById('last-puff-ago').textContent = diffD > 0 ? diffD + 'd ' + (diffH % 24) + 'h' : diffH > 0 ? diffH + 'h ' + (diffMin % 60) + 'min' : diffMin + ' min';
+  } else {
+    document.getElementById('last-puff-time').textContent = '—';
+    document.getElementById('last-puff-ago').textContent = '—';
+  }
+
+  const logList = document.getElementById('log-list');
+  const recent = puffs.slice(-8).reverse();
+  const now2 = new Date();
+  logList.innerHTML = recent.map(p => {
+    const d = new Date(p.ts);
+    const diffMin = Math.floor((now2 - d) / 60000);
+    const diffH = Math.floor(diffMin / 60);
+    const ago = diffH > 0 ? diffH + 'h ' + (diffMin % 60) + 'min' : diffMin + ' min';
+    return '<div class="log-item"><div class="log-time">' + d.toLocaleTimeString('hr-HR', {hour:'2-digit',minute:'2-digit',second:'2-digit'}) + '</div><div class="log-ago">' + ago + ' nazad</div></div>';
+  }).join('');
+}
+
+function updateLiveClock() {
+  const now = new Date();
+  document.getElementById('live-time').textContent = now.toLocaleTimeString('hr-HR', {hour:'2-digit',minute:'2-digit'});
+  document.getElementById('today-date').textContent = now.toLocaleDateString('hr-HR', {weekday:'long',day:'numeric',month:'long'});
+}
+
+function setPeriod(p, btn) {
+  currentPeriod = p;
+  document.querySelectorAll('.period-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const labels = {day:'Dnevni pregled',week:'Tjedni pregled',month:'Mjesečni pregled'};
+  document.getElementById('stats-period-label').textContent = labels[p];
+  updateStats();
+}
+
+function updateStats() {
+  const today = new Date();
+  let labels = [], data = [], prevData = [];
+
+  if (currentPeriod === 'day') {
+    for (let h = 0; h < 24; h++) {
+      labels.push(h + 'h');
+      const count = puffs.filter(p => {
+        const d = new Date(p.ts);
+        return d.toISOString().slice(0,10) === todayStr() && d.getHours() === h;
+      }).length;
+      data.push(count);
+      const yd = new Date(today); yd.setDate(yd.getDate() - 1);
+      const ydStr = yd.toISOString().slice(0,10);
+      const prevCount = puffs.filter(p => {
+        const d = new Date(p.ts);
+        return d.toISOString().slice(0,10) === ydStr && d.getHours() === h;
+      }).length;
+      prevData.push(prevCount);
+    }
+  } else if (currentPeriod === 'week') {
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(today); d.setDate(d.getDate() - i);
+      const ds = d.toISOString().slice(0,10);
+      const weekdays = ['Ned','Pon','Uto','Sri','Čet','Pet','Sub'];
+      labels.push(weekdays[d.getDay()]);
+      data.push(puffs.filter(p => p.ts.startsWith(ds)).length);
+      const pd = new Date(d); pd.setDate(pd.getDate() - 7);
+      const pds = pd.toISOString().slice(0,10);
+      prevData.push(puffs.filter(p => p.ts.startsWith(pds)).length);
+    }
+  } else {
+    for (let i = 29; i >= 0; i--) {
+      const d = new Date(today); d.setDate(d.getDate() - i);
+      const ds = d.toISOString().slice(0,10);
+      labels.push(d.getDate() + '.');
+      data.push(puffs.filter(p => p.ts.startsWith(ds)).length);
+    }
+  }
+
+  const total = data.reduce((a, b) => a + b, 0);
+  const prevTotal = prevData.reduce((a, b) => a + b, 0);
+  document.getElementById('trend-val').textContent = total;
+  const units = {day:'puffova danas',week:'puffova ovaj tjedan',month:'puffova ovaj mjesec'};
+  document.getElementById('trend-unit').textContent = units[currentPeriod];
+
+  const badge = document.getElementById('trend-badge');
+  if (prevTotal === 0 && total === 0) {
+    badge.textContent = '— 0%'; badge.className = 'trend-badge same';
+  } else if (prevTotal === 0) {
+    badge.textContent = '↑ novo'; badge.className = 'trend-badge up';
+  } else {
+    const pctChange = Math.round((total - prevTotal) / prevTotal * 100);
+    badge.textContent = (pctChange > 0 ? '↑ +' : '↓ ') + pctChange + '%';
+    badge.className = 'trend-badge ' + (pctChange > 0 ? 'up' : 'down');
+  }
+
+  if (mainChart) { mainChart.destroy(); mainChart = null; }
+  const ctx = document.getElementById('main-chart').getContext('2d');
+  mainChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: labels,
+      datasets: [{
+        data: data,
+        backgroundColor: data.map((v, i) => i === data.length - 1 || currentPeriod === 'day' ? 'rgba(200,255,110,0.85)' : 'rgba(200,255,110,0.3)'),
+        borderRadius: 6, borderSkipped: false
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: {
+        backgroundColor: '#1c1c26', borderColor: 'rgba(255,255,255,0.1)', borderWidth: 1,
+        titleColor: '#f0f0f8', bodyColor: '#c8ff6e', padding: 10,
+        callbacks: { label: ctx => ' ' + ctx.parsed.y + ' puffova' }
+      }},
+      scales: {
+        x: { grid: { display: false }, ticks: { color: '#6b6b88', font: { family: 'DM Mono', size: 10 }, maxRotation: 0, autoSkip: true, maxTicksLimit: 12 } },
+        y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#6b6b88', font: { family: 'DM Mono', size: 11 }, precision: 0 }, beginAtZero: true }
+      }
+    }
+  });
+
+  const hourData = Array(24).fill(0);
+  const hourLabels = Array.from({length:24}, (_,i) => i + 'h');
+  const filter = currentPeriod === 'day' ? puffs.filter(p => p.ts.startsWith(todayStr())) :
+                 currentPeriod === 'week' ? getPuffsSince(7 * 86400000) : getPuffsSince(30 * 86400000);
+  filter.forEach(p => { hourData[new Date(p.ts).getHours()]++; });
+
+  if (hourChart) { hourChart.destroy(); hourChart = null; }
+  const ctx2 = document.getElementById('hour-chart').getContext('2d');
+  hourChart = new Chart(ctx2, {
+    type: 'bar',
+    data: {
+      labels: hourLabels,
+      datasets: [{
+        data: hourData,
+        backgroundColor: hourData.map(v => {
+          const max = Math.max(...hourData, 1);
+          const alpha = 0.2 + (v / max) * 0.7;
+          return 'rgba(110,181,255,' + alpha + ')';
+        }),
+        borderRadius: 4, borderSkipped: false
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: {
+        backgroundColor: '#1c1c26', borderColor: 'rgba(255,255,255,0.1)', borderWidth: 1,
+        titleColor: '#f0f0f8', bodyColor: '#6eb5ff', padding: 8
+      }},
+      scales: {
+        x: { grid: { display: false }, ticks: { color: '#6b6b88', font: { family: 'DM Mono', size: 9 }, maxTicksLimit: 12, autoSkip: true } },
+        y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#6b6b88', font: { family: 'DM Mono', size: 10 }, precision: 0 }, beginAtZero: true }
+      }
+    }
+  });
+
+  const allDays = {};
+  puffs.forEach(p => {
+    const d = p.ts.slice(0, 10);
+    allDays[d] = (allDays[d] || 0) + 1;
+  });
+  const dayCounts = Object.values(allDays);
+  const avgPerDay = dayCounts.length ? Math.round(dayCounts.reduce((a,b) => a+b, 0) / dayCounts.length) : 0;
+  const peak = dayCounts.length ? Math.max(...dayCounts) : 0;
+  document.getElementById('stat-avg').textContent = avgPerDay;
+  document.getElementById('stat-peak').textContent = peak;
+  document.getElementById('stat-total').textContent = puffs.length;
+  document.getElementById('stat-streak').textContent = Object.keys(allDays).length;
+}
+
+function updateSettingsDisplay() {
+  document.getElementById('limit-input').value = settings.limit || 0;
+  document.getElementById('warn-input').value = settings.warn || 80;
+  document.getElementById('vibrate-toggle').checked = settings.vibrate !== false;
+  document.getElementById('sound-toggle').checked = !!settings.sound;
+  document.getElementById('total-count-display').textContent = puffs.length;
+  document.getElementById('entries-count-display').textContent = puffs.length;
+}
+
+function showScreen(name, btn) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('active');
+  btn.classList.add('active');
+  if (name === 'stats') updateStats();
+  if (name === 'settings') updateSettingsDisplay();
+}
+
+function showToast(msg, type = '') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast' + (type ? ' ' + type : '') + ' show';
+  setTimeout(() => { t.classList.remove('show'); }, 3000);
+}
+
+function confirmReset() {
+  if (confirm('Sigurno želiš obrisati sve podatke? Ova akcija je nepovratna.')) {
+    puffs = [];
+    save();
+    updateHome();
+    updateSettingsDisplay();
+    showToast('Svi podaci su obrisani');
+  }
+}
+
+updateLiveClock();
+setInterval(updateLiveClock, 1000);
+setInterval(updateHome, 30000);
+updateHome();
+</script>
+</body>
+</html>
